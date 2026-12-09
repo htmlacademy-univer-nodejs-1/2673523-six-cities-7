@@ -8,7 +8,7 @@ import {CliCommand} from './cli-command.interface.js';
 export class GenerateCommand implements CliCommand {
   public readonly name = '--generate';
 
-  private async load(url: string): Promise<MockServerData> {
+  private static async load(url: string): Promise<MockServerData> {
     try {
       const {data} = await axios.get<MockServerData>(url);
       return data;
@@ -17,7 +17,7 @@ export class GenerateCommand implements CliCommand {
     }
   }
 
-  private async write(path: string, count: number, mockData: MockServerData): Promise<void> {
+  private static async write(path: string, count: number, mockData: MockServerData): Promise<void> {
     const generator = new TsvOfferGenerator(mockData);
     const writer = new TsvFileWriter(path);
 
@@ -38,7 +38,7 @@ export class GenerateCommand implements CliCommand {
       throw new Error('Использование: --generate <n> <path> <url>, где n — целое число больше 0');
     }
 
-    const mockData = await this.load(url);
-    await this.write(path, count, mockData);
+    const mockData = await GenerateCommand.load(url);
+    await GenerateCommand.write(path, count, mockData);
   }
 }

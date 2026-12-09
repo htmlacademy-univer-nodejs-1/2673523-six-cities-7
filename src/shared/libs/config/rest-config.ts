@@ -11,22 +11,21 @@ export class RestConfig implements Config<RestSchema> {
 
   constructor(@inject(Component.Logger) private readonly logger: Logger) {
     const {error} = config();
-    if (error) {
-      throw new Error('Не удалось прочитать файл .env');
+    if (error && (!('code' in error) || error.code !== 'ENOENT')) {
+      throw new Error('Не удалось прочитать файл .env', {cause: error});
     }
 
     restSchema.load({});
-    restSchema.validate({allowed: 'strict'});
-
     const missing = Object.entries(restSchema.getProperties())
-      .filter(([, value]) => value === null || value === '')
+      .filter(([, value]) => value === null || (typeof value === 'string' && !value.trim()))
       .map(([key]) => key);
     if (missing.length > 0) {
       throw new Error(`Не заданы обязательные параметры: ${missing.join(', ')}`);
     }
 
+    restSchema.validate({allowed: 'strict'});
     this.config = restSchema.getProperties();
-    this.logger.info('Конфиг загружена');
+    this.logger.info('Конфигурация загружена');
   }
 
   public get<K extends keyof RestSchema>(key: K): RestSchema[K] {

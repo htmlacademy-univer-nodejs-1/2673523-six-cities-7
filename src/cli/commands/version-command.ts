@@ -16,7 +16,7 @@ function isPackageInfo(value: unknown): value is PackageInfo {
 export class VersionCommand implements CliCommand {
   public readonly name = '--version';
 
-  private async readVersion(): Promise<string> {
+  private static async readVersion(): Promise<string> {
     const currentDir = dirname(fileURLToPath(import.meta.url));
     const packagePath = resolve(currentDir, '../../../package.json');
     const content: unknown = JSON.parse(await readFile(packagePath, 'utf-8'));
@@ -28,7 +28,7 @@ export class VersionCommand implements CliCommand {
   }
 
   public async run(): Promise<void> {
-    const version = await this.readVersion();
+    const version = await VersionCommand.readVersion();
     console.info(`${chalk.gray('Версия:')} ${chalk.bold.green(version)}`);
   }
 }

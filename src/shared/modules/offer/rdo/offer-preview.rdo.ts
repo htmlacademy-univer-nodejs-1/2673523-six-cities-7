@@ -1,5 +1,6 @@
 import {Expose, Transform} from 'class-transformer';
 import {City, HousingType} from '../../../types/index.js';
+import {DEFAULT_OFFER_RATING} from '../offer.constant.js';
 
 export class OfferPreviewRdo {
   @Expose()
@@ -25,6 +26,7 @@ export class OfferPreviewRdo {
   public isFavorite!: boolean;
 
   @Expose()
+  @Transform(({value}) => value || DEFAULT_OFFER_RATING)
   public rating!: number;
 
   @Expose()

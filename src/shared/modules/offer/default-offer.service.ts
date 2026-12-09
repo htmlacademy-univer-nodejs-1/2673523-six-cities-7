@@ -44,7 +44,6 @@ export class DefaultOfferService extends MongoEntityService<OfferEntity> impleme
       .find<DocumentType<OfferEntity>>()
       .sort({postDate: -1})
       .limit(count)
-      .populate('authorId')
       .exec();
   }
 
@@ -53,7 +52,6 @@ export class DefaultOfferService extends MongoEntityService<OfferEntity> impleme
       .find<DocumentType<OfferEntity>>({city, isPremium: true})
       .sort({postDate: -1})
       .limit(PREMIUM_OFFER_COUNT)
-      .populate('authorId')
       .exec();
   }
 
@@ -62,7 +60,7 @@ export class DefaultOfferService extends MongoEntityService<OfferEntity> impleme
       return null;
     }
     return this.model
-      .findByIdAndUpdate<DocumentType<OfferEntity>>(offerId, dto, {new: true})
+      .findByIdAndUpdate<DocumentType<OfferEntity>>(offerId, dto, {new: true, runValidators: true})
       .populate('authorId')
       .exec();
   }
@@ -91,10 +89,17 @@ export class DefaultOfferService extends MongoEntityService<OfferEntity> impleme
       ])
       .exec();
 
-    const update = stats
-      ? {rating: Math.round(stats.rating * RATING_PRECISION) / RATING_PRECISION, commentsCount: stats.count}
-      : {rating: 0, commentsCount: 0};
+    if (!stats) {
+      return this.findById(offerId);
+    }
 
-    return this.model.findByIdAndUpdate<DocumentType<OfferEntity>>(offerId, update, {new: true}).exec();
+    const rating = Math.round(stats.rating * RATING_PRECISION) / RATING_PRECISION;
+    const hasNewerStats = {$gt: [{$ifNull: ['$commentsCount', 0]}, stats.count]};
+    return this.model.findByIdAndUpdate<DocumentType<OfferEntity>>(offerId, [{
+      $set: {
+        rating: {$cond: [hasNewerStats, '$rating', rating]},
+        commentsCount: {$max: [{$ifNull: ['$commentsCount', 0]}, stats.count]},
+      },
+    }], {new: true}).exec();
   }
 }
