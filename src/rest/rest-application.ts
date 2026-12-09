@@ -1,12 +1,16 @@
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+import cors from 'cors';
 import express, {Express} from 'express';
 import asyncHandler from 'express-async-handler';
+import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {Component} from '../shared/types/index.js';
-import {UPLOAD_URL_PATH} from '../shared/constants/index.js';
+import {STATIC_URL_PATH, UPLOAD_URL_PATH} from '../shared/constants/index.js';
 import {Logger} from '../shared/libs/logger/index.js';
 import {Config, RestSchema} from '../shared/libs/config/index.js';
 import {DatabaseClient} from '../shared/libs/database-client/index.js';
-import {Controller, ExceptionFilter} from '../shared/libs/rest/index.js';
+import {Controller, ExceptionFilter, HttpError} from '../shared/libs/rest/index.js';
 import {getMongoUri} from '../shared/helpers/index.js';
 import {IdentifyUserMiddleware} from '../shared/modules/user/identify-user.middleware.js';
 import {UserService} from '../shared/modules/user/user-service.interface.js';
@@ -39,7 +43,11 @@ export class RestApplication {
   }
 
   private initMiddleware(): void {
+    this.server.use(cors());
     this.server.use(express.json());
+    this.server.use(STATIC_URL_PATH, express.static(fileURLToPath(new URL('../../static', import.meta.url)), {
+      index: false,
+    }));
     this.server.use(UPLOAD_URL_PATH, express.static(this.config.get('UPLOAD_DIRECTORY'), {
       index: false,
       setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
@@ -56,14 +64,13 @@ export class RestApplication {
   }
 
   private initExceptionFilters(): void {
+    this.server.use((_req, _res, next) => next(new HttpError(StatusCodes.NOT_FOUND, 'Маршрут не найден')));
     this.server.use(this.exceptionFilter.catch.bind(this.exceptionFilter));
   }
 
-  private initServer(): Promise<void> {
-    const port = this.config.get('PORT');
-    return new Promise((resolve) => {
-      this.server.listen(port, () => resolve());
-    });
+  private async initServer(): Promise<void> {
+    const server = this.server.listen(this.config.get('PORT'));
+    await once(server, 'listening');
   }
 
   public async init(): Promise<void> {
@@ -76,7 +83,12 @@ export class RestApplication {
     this.initControllers();
     this.initExceptionFilters();
 
-    await this.initServer();
+    try {
+      await this.initServer();
+    } catch (error) {
+      await this.databaseClient.disconnect();
+      throw error;
+    }
     this.logger.info(`Сервер запущен на http://localhost:${this.config.get('PORT')}`);
   }
 }

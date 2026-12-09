@@ -1,12 +1,9 @@
 import convict from 'convict';
-import validator from 'convict-format-with-validator';
-
-convict.addFormats(validator);
 
 export type RestSchema = {
   PORT: number;
   DB_HOST: string;
-  DB_PORT: string;
+  DB_PORT: number;
   DB_USER: string;
   DB_PASSWORD: string;
   DB_NAME: string;
@@ -23,8 +20,8 @@ export const restSchema = convict<RestSchema>({
     default: null,
   },
   DB_HOST: {
-    doc: 'IP-адрес БД',
-    format: 'ipaddress',
+    doc: 'Хост БД',
+    format: String,
     env: 'DB_HOST',
     default: null,
   },
@@ -62,7 +59,7 @@ export const restSchema = convict<RestSchema>({
     doc: 'Директория для пользовательских файлов',
     format: String,
     env: 'UPLOAD_DIRECTORY',
-    default: './upload',
+    default: null,
   },
   JWT_SECRET: {
     doc: 'Секрет для подписи токенов авторизации',

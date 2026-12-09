@@ -19,9 +19,12 @@ export class DefaultCommentService extends MongoEntityService<CommentEntity> imp
     super(commentModel);
   }
 
-  public async create(dto: CreateCommentData): Promise<DocumentType<CommentEntity>> {
+  public async create(dto: CreateCommentData): Promise<DocumentType<CommentEntity> | null> {
     const comment = await this.model.create(dto);
-    await this.offerService.updateCommentStats(dto.offerId);
+    if (!await this.offerService.updateCommentStats(dto.offerId)) {
+      await comment.deleteOne();
+      return null;
+    }
     this.logger.info(`Добавлен комментарий к офферу ${dto.offerId}`);
     return comment.populate('authorId');
   }

@@ -2,7 +2,7 @@ import {DocumentType} from '@typegoose/typegoose';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
-import {City, Component} from '../../types/index.js';
+import {Component} from '../../types/index.js';
 import {CITIES} from '../../constants/index.js';
 import {fillDto} from '../../helpers/index.js';
 import {Logger} from '../../libs/logger/index.js';
@@ -22,7 +22,6 @@ import {OfferEntity} from './offer.entity.js';
 import {OfferRdo} from './rdo/offer.rdo.js';
 import {OfferPreviewRdo} from './rdo/offer-preview.rdo.js';
 import {CreateOfferDto} from './dto/create-offer.dto.js';
-import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {CreateOfferRequest, OfferIdRequest, UpdateOfferRequest} from './offer-request.type.js';
 
 @injectable()
@@ -51,17 +50,17 @@ export class OfferController extends BaseController {
       path: '/:offerId',
       method: HttpMethod.Patch,
       handler: this.update,
-      middlewares: [...privateOfferMiddlewares, new ValidateDtoMiddleware(UpdateOfferDto)],
+      middlewares: [...privateOfferMiddlewares, new ValidateDtoMiddleware(CreateOfferDto, true)],
     });
     this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: privateOfferMiddlewares});
   }
 
-  private parseLimit(value: unknown): number | undefined {
+  private static parseLimit(value: unknown): number | undefined {
     if (value === undefined) {
       return undefined;
     }
-    const limit = Number(value);
-    if (!Number.isInteger(limit) || limit < 1) {
+    const limit = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : NaN;
+    if (!Number.isSafeInteger(limit) || limit < 1) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'limit должен быть целым числом > 0', 'OfferController');
     }
     return limit;
@@ -73,7 +72,7 @@ export class OfferController extends BaseController {
     }
   }
 
-  private toPreviews(offers: DocumentType<OfferEntity>[], user?: DocumentType<UserEntity>): OfferPreviewRdo[] {
+  private static toPreviews(offers: DocumentType<OfferEntity>[], user?: DocumentType<UserEntity>): OfferPreviewRdo[] {
     const favoriteIds = new Set(user?.favorites.map(String));
 
     return offers.map((offer) => {
@@ -83,7 +82,7 @@ export class OfferController extends BaseController {
     });
   }
 
-  private toOffer(offer: DocumentType<OfferEntity> | null, user?: DocumentType<UserEntity>): OfferRdo {
+  private static toOffer(offer: DocumentType<OfferEntity> | null, user?: DocumentType<UserEntity>): OfferRdo {
     if (!offer) {
       throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено', 'OfferController');
     }
@@ -94,15 +93,19 @@ export class OfferController extends BaseController {
   }
 
   public async index(req: Request, res: Response): Promise<void> {
-    const offers = await this.offerService.find(this.parseLimit(req.query.limit));
-    this.ok(res, this.toPreviews(offers, res.locals.user));
+    const offers = await this.offerService.find(OfferController.parseLimit(req.query.limit));
+    this.ok(res, OfferController.toPreviews(offers, res.locals.user));
   }
 
-  public async create({body}: CreateOfferRequest, res: Response): Promise<void> {
+  public async create({body: {postDate, ...body}}: CreateOfferRequest, res: Response): Promise<void> {
     const user = getCurrentUser(res);
-    const {id} = await this.offerService.create({...body, authorId: user.id});
+    const {id} = await this.offerService.create({
+      ...body,
+      postDate: postDate === undefined ? undefined : new Date(postDate),
+      authorId: user.id,
+    });
     const offer = await this.offerService.findById(id);
-    this.created(res, this.toOffer(offer, user));
+    this.created(res, OfferController.toOffer(offer, user));
   }
 
   public async getPremium(req: Request, res: Response): Promise<void> {
@@ -111,25 +114,28 @@ export class OfferController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, `city должен быть одним из: ${CITIES.join(', ')}`, 'OfferController');
     }
 
-    const offers = await this.offerService.findPremiumByCity(city as City);
-    this.ok(res, this.toPreviews(offers, res.locals.user));
+    const offers = await this.offerService.findPremiumByCity(city);
+    this.ok(res, OfferController.toPreviews(offers, res.locals.user));
   }
 
   public async show({params}: OfferIdRequest, res: Response): Promise<void> {
     const offer = await this.offerService.findById(params.offerId);
-    this.ok(res, this.toOffer(offer, res.locals.user));
+    this.ok(res, OfferController.toOffer(offer, res.locals.user));
   }
 
   public async update({params, body}: UpdateOfferRequest, res: Response): Promise<void> {
     const user = getCurrentUser(res);
     await this.ensureAuthor(params.offerId, user.id);
     const offer = await this.offerService.updateById(params.offerId, body);
-    this.ok(res, this.toOffer(offer, user));
+    this.ok(res, OfferController.toOffer(offer, user));
   }
 
   public async delete({params}: OfferIdRequest, res: Response): Promise<void> {
     await this.ensureAuthor(params.offerId, getCurrentUser(res).id);
-    await this.offerService.deleteById(params.offerId);
+    const offer = await this.offerService.deleteById(params.offerId);
+    if (!offer) {
+      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено', 'OfferController');
+    }
     this.noContent(res);
   }
 }

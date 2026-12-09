@@ -2,6 +2,7 @@ import {defaultClasses, getModelForClass, modelOptions, prop, Ref} from '@typego
 import {Amenity, City, HousingType} from '../../types/index.js';
 import {AMENITIES, CITIES, HOUSING_TYPES} from '../../constants/index.js';
 import {UserEntity} from '../user/index.js';
+import {DEFAULT_OFFER_RATING} from './offer.constant.js';
 
 export class LocationEntity {
   @prop({required: true})
@@ -34,7 +35,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({default: false})
   public isPremium!: boolean;
 
-  @prop({default: 0})
+  @prop({default: DEFAULT_OFFER_RATING})
   public rating!: number;
 
   @prop({required: true, type: () => String, enum: HOUSING_TYPES})

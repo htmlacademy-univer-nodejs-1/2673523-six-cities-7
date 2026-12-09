@@ -14,3 +14,5 @@ coverage
 mocks/*.tsv
 !mocks/offers.tsv
 .env
+.env.*
+!.env.example

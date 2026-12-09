@@ -1,4 +1,5 @@
 import {Response} from 'express';
+import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {Component} from '../../types/index.js';
 import {fillDto} from '../../helpers/index.js';
@@ -8,6 +9,7 @@ import {
   BaseController,
   DocumentExistsMiddleware,
   getCurrentUser,
+  HttpError,
   HttpMethod,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
@@ -60,6 +62,9 @@ export class CommentController extends BaseController {
       offerId: params.offerId,
       authorId: getCurrentUser(res).id,
     });
+    if (!comment) {
+      throw new HttpError(StatusCodes.NOT_FOUND, 'Предложение не найдено', 'CommentController');
+    }
     this.created(res, fillDto(CommentRdo, comment));
   }
 }

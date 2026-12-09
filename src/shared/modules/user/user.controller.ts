@@ -3,6 +3,7 @@ import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
 import {inject, injectable} from 'inversify';
 import {SignJWT} from 'jose';
+import {mongo} from 'mongoose';
 import {Component} from '../../types/index.js';
 import {UPLOAD_URL_PATH} from '../../constants/index.js';
 import {createSha256, fillDto} from '../../helpers/index.js';
@@ -16,6 +17,8 @@ import {CreateUserDto} from './dto/create-user.dto.js';
 import {LoginUserDto} from './dto/login-user.dto.js';
 import {CreateUserRequest, LoginUserRequest} from './user-request.type.js';
 import {UploadAvatarMiddleware} from './upload-avatar.middleware.js';
+
+const DUPLICATE_KEY_ERROR = 11000;
 
 @injectable()
 export class UserController extends BaseController {
@@ -56,13 +59,15 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.FORBIDDEN, 'Клиент уже авторизован', 'UserController');
     }
 
-    const existingUser = await this.userService.findByEmail(body.email);
-    if (existingUser) {
-      throw new HttpError(StatusCodes.CONFLICT, `Пользователь с email ${body.email} уже существует`, 'UserController');
+    try {
+      const user = await this.userService.create(body, this.config.get('SALT'));
+      this.created(res, fillDto(UserRdo, user));
+    } catch (error) {
+      if (error instanceof mongo.MongoServerError && error.code === DUPLICATE_KEY_ERROR) {
+        throw new HttpError(StatusCodes.CONFLICT, `Пользователь с email ${body.email} уже существует`, 'UserController');
+      }
+      throw error;
     }
-
-    const user = await this.userService.create(body, this.config.get('SALT'));
-    this.created(res, fillDto(UserRdo, user));
   }
 
   public async login({body}: LoginUserRequest, res: Response): Promise<void> {

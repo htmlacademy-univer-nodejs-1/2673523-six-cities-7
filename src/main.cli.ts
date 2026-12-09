@@ -10,8 +10,10 @@ const app = new CliApp().register(
   new GenerateCommand(),
 );
 
-app.run(process.argv.slice(2)).catch((error: unknown) => {
+try {
+  await app.run(process.argv.slice(2));
+} catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   console.error(chalk.red(`Ошибка: ${message}`));
   process.exitCode = 1;
-});
+}

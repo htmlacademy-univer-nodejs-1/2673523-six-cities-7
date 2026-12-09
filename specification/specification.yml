@@ -108,7 +108,7 @@ paths:
       tags:
         - users
       summary: Загрузка аватара
-      description: Загружает изображение аватара текущего пользователя в формате .jpg или .png.
+      description: Загружает изображение аватара текущего пользователя в формате .jpg или .png размером до 2 МиБ.
       security:
         - bearerAuth: []
       requestBody:
@@ -139,6 +139,21 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /static/default-avatar.png:
+    get:
+      tags:
+        - users
+      summary: Изображение аватара по умолчанию
+      security: []
+      responses:
+        '200':
+          description: PNG-изображение.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+
   /offers:
     get:
       tags:
@@ -158,6 +173,7 @@ paths:
           schema:
             type: integer
             minimum: 1
+            maximum: 9007199254740991
             default: 60
       responses:
         '200':
@@ -243,6 +259,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Offer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
     patch:
@@ -283,6 +301,8 @@ paths:
       responses:
         '204':
           description: Предложение удалено.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -326,6 +346,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OfferPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -339,6 +361,8 @@ paths:
       responses:
         '204':
           description: Предложение удалено из избранного.
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -365,6 +389,8 @@ paths:
                 maxItems: 50
                 items:
                   $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
     post:
@@ -531,6 +557,10 @@ components:
           type: string
           format: email
           example: anna.petrova@mail.ru
+        avatarUrl:
+          type: string
+          description: Ссылка на изображение JPG или PNG.
+          example: https://example.com/avatar.jpg
         password:
           type: string
           minLength: 6
@@ -590,6 +620,9 @@ components:
           example: false
         rating:
           type: number
+          minimum: 1
+          maximum: 5
+          multipleOf: 0.1
           example: 4.8
         type:
           $ref: '#/components/schemas/HousingType'
@@ -640,9 +673,9 @@ components:
     CreateOffer:
       type: object
       description: |-
-        Данные для создания предложения. Автор берётся из токена. Дата публикации,
-        рейтинг (среднее по комментариям), количество комментариев и флаг «Избранное»
-        рассчитываются сервером.
+        Автор берётся из токена. Если дата публикации не передана, сервер использует дату создания.
+        Рейтинг нового предложения равен 1. После добавления комментариев используется средняя
+        оценка по комментариям. Количество комментариев и флаг «Избранное» рассчитываются сервером.
       required:
         - title
         - description
@@ -667,10 +700,14 @@ components:
           minLength: 20
           maxLength: 1024
           example: Bright studio with a balcony and a great view of the city.
+        postDate:
+          type: string
+          format: date-time
         city:
           $ref: '#/components/schemas/City'
         previewImage:
           type: string
+          pattern: '^\S+$'
           example: https://16.design.htmlacademy.pro/static/hotel/1.jpg
         photos:
           type: array
@@ -678,6 +715,7 @@ components:
           maxItems: 6
           items:
             type: string
+            pattern: '^\S+$'
         isPremium:
           type: boolean
           example: true
@@ -720,16 +758,21 @@ components:
           type: string
           minLength: 20
           maxLength: 1024
+        postDate:
+          type: string
+          format: date-time
         city:
           $ref: '#/components/schemas/City'
         previewImage:
           type: string
+          pattern: '^\S+$'
         photos:
           type: array
           minItems: 6
           maxItems: 6
           items:
             type: string
+            pattern: '^\S+$'
         isPremium:
           type: boolean
         type:

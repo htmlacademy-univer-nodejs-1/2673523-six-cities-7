@@ -23,6 +23,7 @@ export class DefaultUserService extends MongoEntityService<UserEntity> implement
     const user = new UserEntity(dto);
     user.setPassword(dto.password, salt);
 
+    await this.model.init();
     const result = await this.model.create(user);
     this.logger.info(`Создан пользователь ${dto.email}`);
     return result;

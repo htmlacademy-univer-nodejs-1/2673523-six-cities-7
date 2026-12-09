@@ -32,6 +32,11 @@ export class AppExceptionFilter implements ExceptionFilter {
     if (isBodyParseError(error)) {
       return this.handleHttpError(new HttpError(StatusCodes.BAD_REQUEST, 'Некорректный JSON в теле запроса'), req, res);
     }
+    if ('status' in error && typeof error.status === 'number'
+      && error.status >= StatusCodes.BAD_REQUEST && error.status < StatusCodes.INTERNAL_SERVER_ERROR) {
+      const message = 'expose' in error && error.expose ? error.message : 'Некорректный запрос';
+      return this.handleHttpError(new HttpError(error.status, message), req, res);
+    }
     this.handleServerError(error, req, res);
   }
 }
