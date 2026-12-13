@@ -608,6 +608,8 @@ components:
           example: 2026-09-12T10:15:00.000Z
         city:
           $ref: '#/components/schemas/City'
+        location:
+          $ref: '#/components/schemas/Location'
         previewImage:
           type: string
           example: https://16.design.htmlacademy.pro/static/hotel/1.jpg
@@ -667,8 +669,6 @@ components:
                 $ref: '#/components/schemas/Amenity'
             author:
               $ref: '#/components/schemas/User'
-            location:
-              $ref: '#/components/schemas/Location'
 
     CreateOffer:
       type: object

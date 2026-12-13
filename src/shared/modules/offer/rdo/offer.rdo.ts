@@ -1,7 +1,6 @@
 import {Expose, Type} from 'class-transformer';
 import {Amenity} from '../../../types/index.js';
 import {UserRdo} from '../../user/rdo/user.rdo.js';
-import {LocationRdo} from './location.rdo.js';
 import {OfferPreviewRdo} from './offer-preview.rdo.js';
 
 export class OfferRdo extends OfferPreviewRdo {
@@ -23,8 +22,4 @@ export class OfferRdo extends OfferPreviewRdo {
   @Expose({name: 'authorId'})
   @Type(() => UserRdo)
   public author!: UserRdo;
-
-  @Expose()
-  @Type(() => LocationRdo)
-  public location!: LocationRdo;
 }

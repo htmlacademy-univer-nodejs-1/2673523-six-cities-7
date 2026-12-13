@@ -1,5 +1,6 @@
-import {Expose, Transform} from 'class-transformer';
+import {Expose, Transform, Type} from 'class-transformer';
 import {City, HousingType} from '../../../types/index.js';
+import {LocationRdo} from './location.rdo.js';
 import {DEFAULT_OFFER_RATING} from '../offer.constant.js';
 
 export class OfferPreviewRdo {
@@ -14,6 +15,10 @@ export class OfferPreviewRdo {
 
   @Expose()
   public city!: City;
+
+  @Expose()
+  @Type(() => LocationRdo)
+  public location!: LocationRdo;
 
   @Expose()
   public previewImage!: string;
